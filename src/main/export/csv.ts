@@ -22,10 +22,9 @@ const BOM = '\ufeff'
  */
 export function csvField(value: string): string {
   if (value === '') return ''
-  // 含分隔符、引号、换行、回车时加引号，内部引号翻倍
-  let out = /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value
-  if (/^[=+\-@]/.test(value) && !/^-?\d+(\.\d+)?$/.test(value.trim())) out = `'${out}`
-  return out
+  // 文本前缀属于字段内容，必须放在 CSV 的外层双引号内。
+  const text = /^[=+\-@]/.test(value) && !/^-?\d+(\.\d+)?$/.test(value.trim()) ? `'${value}` : value
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
 /** 读取单元格值（与 Excel 引擎同规则：核心字段读顶层，扩展读 extra）。
