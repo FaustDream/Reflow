@@ -7,6 +7,7 @@
  * - 决策 D-3：时间字段是字符串，不是日期序列号
  * - 多 Sheet：每 sheet 独立列、名称合法化
  */
+import { Readable } from 'node:stream'
 import { describe, expect, it } from 'vitest'
 import ExcelJS from 'exceljs'
 import { buildOrdersCsv, csvField } from '../csv'
@@ -65,6 +66,19 @@ describe('CSV：BOM 与转义', () => {
   it('普通字段不加引号', () => {
     expect(csvField('普通文本')).toBe('普通文本')
     expect(csvField('')).toBe('')
+  })
+
+  it('带文本前缀的标题含逗号、双引号和换行时，读回仍在同一格', async () => {
+    const title = '@小店,"相机"\n含配件'
+    const order = makeOrder({ platform: 'xianyu', title, paidAmount: '-12.50' })
+    const csv = buildOrdersCsv([order], [
+      { key: 'orderId', header: '订单号' },
+      { key: 'title', header: '商品标题' },
+      { key: 'paidAmount', header: '实付款' }
+    ])
+    const sheet = await new ExcelJS.Workbook().csv.read(Readable.from([csv]), { map: (v) => v })
+    expect(sheet.rowCount).toBe(2)
+    expect((sheet.getRow(2).values as string[]).slice(1)).toEqual(['O1', "'" + title, '-12.50'])
   })
 
   it('订单里的逗号不会破坏列数', () => {
